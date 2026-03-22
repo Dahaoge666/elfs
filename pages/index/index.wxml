@@ -1,0 +1,98 @@
+<view class="page">
+  <view class="hero card">
+    <view>
+      <view class="eyebrow">微信小程序 AI 试发</view>
+      <view class="title">上传照片后，直接调用云端 AI 生成新发型</view>
+      <view class="subtitle">当前版本已经具备真实接入能力：前端上传人像，云函数统一转发给 AI 图像服务；如果你还没配置云环境，会自动降级到本地演示。</view>
+    </view>
+    <button class="primary-btn" bindtap="handleChooseImage">拍摄 / 上传照片</button>
+  </view>
+
+  <view class="mode-banner {{remoteReady ? 'ready' : 'fallback'}}">
+    <view class="mode-title">{{remoteReady ? '已启用云端 AI 生成链路' : '云端未配置，当前会自动切换到本地演示'}} </view>
+    <view class="mode-desc">{{generationStatus}}</view>
+  </view>
+
+  <view class="card section">
+    <view class="section-header">
+      <text class="section-title">1. 上传本人照片</text>
+      <text class="section-tip">建议使用正脸、无遮挡、光线均匀的头像照片</text>
+    </view>
+    <view wx:if="{{sourceImage}}" class="image-panel">
+      <image class="preview-image" src="{{sourceImage}}" mode="aspectFit" />
+      <view class="action-row">
+        <button class="secondary-btn" bindtap="handleChooseImage">重新选择</button>
+      </view>
+    </view>
+    <view wx:else class="empty-state">
+      <view class="empty-icon">📷</view>
+      <view class="empty-title">暂未选择照片</view>
+      <view class="empty-desc">点击上方按钮，从相册上传或直接拍摄一张头像照。</view>
+    </view>
+  </view>
+
+  <view class="card section">
+    <view class="section-header">
+      <text class="section-title">2. 选择发型</text>
+      <text class="section-tip">选择一个目标发型，再补充你的风格要求</text>
+    </view>
+    <scroll-view scroll-x class="hairstyle-scroll">
+      <view class="hairstyle-list">
+        <view
+          wx:for="{{hairstyles}}"
+          wx:key="id"
+          class="hairstyle-item {{selectedStyleId === item.id ? 'active' : ''}}"
+          bindtap="handleSelectStyle"
+          data-id="{{item.id}}"
+        >
+          <view class="hairstyle-swatch" style="background: {{item.preview}};"></view>
+          <view class="hairstyle-name">{{item.name}}</view>
+          <view class="hairstyle-desc">{{item.description}}</view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="prompt-box">
+      <view class="prompt-label">附加需求</view>
+      <textarea
+        class="prompt-input"
+        maxlength="{{maxPromptLength}}"
+        placeholder="例如：保留自然发色、增加空气刘海、适合职场风格"
+        value="{{userPrompt}}"
+        bindinput="handlePromptInput"
+      />
+      <view class="prompt-tip">已输入 {{promptLength}} / {{maxPromptLength}} 字。系统会把发型 + 你的要求一起发送到云端 AI。</view>
+    </view>
+  </view>
+
+  <view class="card section">
+    <view class="section-header">
+      <text class="section-title">3. 生成新发型照片</text>
+      <text class="section-tip">优先走云函数 + AI 服务，未配置时自动回退为本地演示</text>
+    </view>
+    <button class="generate-btn" loading="{{generating}}" disabled="{{generating}}" bindtap="handleGenerate">
+      {{generating ? '生成中...' : (remoteReady ? '调用 AI 生成发型图' : '先体验演示版效果')}}
+    </button>
+
+    <view wx:if="{{resultImage}}" class="result-panel">
+      <image class="preview-image" src="{{resultImage}}" mode="aspectFit" />
+      <view class="result-meta">
+        <text>当前发型：{{selectedStyle.name}}</text>
+        <text>生成方式：{{resultSourceLabel}}</text>
+        <text wx:if="{{resultPrompt}}">提示词：{{resultPrompt}}</text>
+      </view>
+      <view class="action-row">
+        <button class="secondary-btn" bindtap="handlePreviewResult">查看大图</button>
+        <button class="primary-btn" bindtap="handleSaveResult">保存结果</button>
+      </view>
+    </view>
+
+    <view wx:else class="empty-state compact">
+      <view class="empty-icon">✨</view>
+      <view class="empty-title">尚未生成发型图</view>
+      <view class="empty-desc">上传照片、选择发型并填写要求后，点击按钮开始生成。</view>
+    </view>
+  </view>
+
+  <canvas type="2d" id="renderCanvas" class="render-canvas"></canvas>
+</view>
